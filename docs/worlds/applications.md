@@ -60,7 +60,7 @@ A frontend adds:
 
 | Field | Options |
 | --- | --- |
-| **Kind** | **Bundle** (static files) or **Docker** (an image served by its own container, like a backend). The kind decides which other tabs appear. |
+| **Kind** | **Bundle** (static files) or **Docker** (an image served by its own container, like a backend) or **Full stack** (the same, with one container serving the UI and its own API together). The kind decides which other tabs appear. |
 | **Framework** | **None**, **React**, **Vue** or **Angular**. |
 
 A backend adds:
