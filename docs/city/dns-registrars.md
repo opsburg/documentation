@@ -1,6 +1,6 @@
 ---
 title: DNS registrars
-description: Connect Cloudflare, Route 53 or Azure DNS to an Opsburg city so the streets of a cluster point hostnames at its ingress, with an Ingress by pull request and TLS from Let's Encrypt.
+description: Connect Cloudflare, Route 53, Azure DNS, Google Cloud DNS or IONOS to an Opsburg city so the streets of a cluster point hostnames at its ingress, with an Ingress by pull request and TLS from Let's Encrypt.
 sidebar_position: 6
 ---
 
@@ -17,12 +17,14 @@ A city can have up to 10 registrars.
 | Cloudflare | **API token** | A token with Zone:Read and DNS:Edit on the zones Opsburg manages. |
 | AWS Route 53 | **Access key id**, **Secret access key** | An IAM user allowed to list hosted zones and change their record sets. |
 | Azure DNS | **Tenant id**, **Client id**, **Subscription id**, **Resource group**, **Client secret** | A service principal with DNS Zone Contributor on the resource group where the DNS zones are. |
+| Google Cloud DNS | **Project id**, **Service account email**, **Private key** | A service account with the DNS Administrator role on the project that holds the zones. Paste the `private_key` of its JSON key as it is in the file. |
+| IONOS | **API key** | An IONOS DNS API key, in the form `prefix.secret`. |
 
 Tenant, client and subscription ids are GUIDs. Opsburg checks their shape before saving.
 
-Opsburg uses only public zones on Route 53: a private hosted zone is skipped. On Cloudflare, records are created as DNS only (not proxied), with the comment "Managed by Opsburg".
+Opsburg uses only public zones on Route 53 and Google Cloud DNS: a private zone is skipped. On Cloudflare, records are created as DNS only (not proxied), with the comment "Managed by Opsburg".
 
-For the permissions themselves, see the vendor docs: [Cloudflare API tokens](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/), [Route 53 IAM](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/security-iam.html), [Azure DNS roles](https://learn.microsoft.com/en-us/azure/dns/dns-protect-zones-recordsets).
+For the permissions themselves, see the vendor docs: [Cloudflare API tokens](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/), [Route 53 IAM](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/security-iam.html), [Azure DNS roles](https://learn.microsoft.com/en-us/azure/dns/dns-protect-zones-recordsets), [Cloud DNS access control](https://cloud.google.com/dns/docs/access-control), [IONOS DNS API](https://developer.hosting.ionos.com/docs/dns).
 
 ## Add a registrar
 
