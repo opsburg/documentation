@@ -18,18 +18,20 @@ concurrency:
   group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.ref) || 'pages' }}
   cancel-in-progress: true
 
-# The scanners run from their official images at a pinned version, not through
+# The scanners run from their official images, pinned by version and digest, not through
 # third-party actions: gitleaks-action needs a licence for organization repos,
 # and trivy-action had its tags rewritten in a 2026 supply-chain attack.
 # Dependabot does not see these two, so bump them by hand.
 env:
-  GITLEAKS_VERSION: v8.30.1
-  TRIVY_VERSION: 0.76.1
+  GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+  TRIVY_IMAGE: ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
 
 jobs:
   # Nothing is built or deployed unless both scans pass.
   security:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -37,18 +39,31 @@ jobs:
           # Gitleaks reads the whole history: a secret removed in a later
           # commit is still published.
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Gitleaks, secrets in the code and its history
         run: >-
-          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:$GITLEAKS_VERSION
-          git /repo --redact --no-banner --verbose
+          docker run --rm -v "$PWD:/repo" -w /repo "$GITLEAKS_IMAGE"
+          git . --redact --no-banner --verbose
+
+      # CycloneDX inventory of the dependencies in the lockfiles, kept with the run.
+      - name: SBOM of the dependencies
+        run: >-
+          docker run --rm -v "$PWD:/src:ro" -v "$RUNNER_TEMP:/out" -w /src "$TRIVY_IMAGE"
+          fs . --format cyclonedx --output /out/sbom.cdx.json --no-progress
+
+      - name: Upload the SBOM
+        uses: actions/upload-artifact@v7
+        with:
+          name: sbom
+          path: ${{ runner.temp }}/sbom.cdx.json
 
       # HIGH and CRITICAL with a fix available fail the run; the fix is an
       # upgrade, or an override in pnpm-workspace.yaml for a transitive dependency.
       - name: Trivy, known vulnerabilities in the dependencies
         run: >-
-          docker run --rm -v "$PWD:/src" ghcr.io/aquasecurity/trivy:$TRIVY_VERSION
-          fs /src --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed
+          docker run --rm -v "$PWD:/src:ro" -w /src "$TRIVY_IMAGE"
+          fs . --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed
           --exit-code 1 --no-progress
 
   build:
